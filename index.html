@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Addition Ladder Challenge</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; 
+            background-color: #87CEEB; 
+            user-select: none; 
+            -webkit-user-select: none;
+        }
+        
+        /* Typography */
+        h1 { 
+            font-size: 4rem; 
+            color: #FF4500; 
+            text-shadow: 3px 3px 0px #FFF, 5px 5px 10px rgba(0,0,0,0.2); 
+            text-align: center; 
+            margin-bottom: 20px;
+        }
+        
+        /* Buttons */
+        .primary-btn { 
+            font-family: inherit; 
+            font-size: 2.5rem; 
+            font-weight: bold; 
+            padding: 20px 50px; 
+            border-radius: 40px; 
+            border: 8px solid #32CD32; 
+            background-color: #98FB98; 
+            color: #006400; 
+            cursor: pointer; 
+            box-shadow: 0 10px 0 #228B22, 0 15px 20px rgba(0,0,0,0.3); 
+            transition: all 0.1s; 
+            pointer-events: auto;
+        }
+        .primary-btn:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 15px 0 #228B22, 0 20px 25px rgba(0,0,0,0.3); 
+            background-color: #ADFF2F; 
+        }
+        .primary-btn:active { 
+            transform: translateY(5px); 
+            box-shadow: 0 5px 0 #228B22, 0 10px 10px rgba(0,0,0,0.3); 
+        }
+        
+        /* UI Layers */
+        #game-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+        
+        .screen { 
+            pointer-events: auto; 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            background: rgba(255, 255, 255, 0.85); 
+            backdrop-filter: blur(5px); 
+            z-index: 10; 
+            transition: opacity 0.5s; 
+        }
+        .hidden { opacity: 0 !important; pointer-events: none !important; }
+        
+        /* HUD Elements */
+        #hud { display: none; width: 100%; height: 100%; pointer-events: none; position: relative;}
+        .top-bar { display: flex; justify-content: space-between; width: 100%; padding: 30px; box-sizing: border-box; pointer-events: none; }
+        
+        #stars-container { 
+            font-size: 3.5rem; 
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3); 
+            letter-spacing: 5px;
+        }
+        
+        #problem-area { position: absolute; top: 12%; width: 100%; display: flex; justify-content: center; pointer-events: none; }
+        #problem-container { 
+            background: #FFF; 
+            padding: 20px 60px; 
+            border-radius: 40px; 
+            text-align: center; 
+            border: 8px solid #FF69B4; 
+            pointer-events: auto; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
+            position: relative;
+            transition: transform 0.3s;
+        }
+        #problem-text { font-size: 6rem; color: #1E90FF; font-weight: bold; margin: 0; text-shadow: 2px 2px 0 #FFF, 4px 4px 0 #87CEEB;}
+        #visual-counters { font-size: 3.5rem; margin-top: 10px; letter-spacing: 10px; }
+        
+        #read-aloud { 
+            position: absolute; 
+            right: -35px; 
+            top: -35px; 
+            font-size: 3rem; 
+            padding: 0; 
+            border-radius: 50%; 
+            width: 80px; 
+            height: 80px; 
+            background: #FFD700; 
+            border: 6px solid #FFA500; 
+            cursor: pointer; 
+            box-shadow: 0 6px 0 #D2691E; 
+            transition: all 0.1s; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+        }
+        #read-aloud:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #D2691E; }
+        #read-aloud:active { transform: translateY(3px); box-shadow: 0 3px 0 #D2691E; }
+        
+        #answers-area { position: absolute; bottom: 50px; width: 100%; display: flex; justify-content: center; pointer-events: none; }
+        #answers-container { display: flex; justify-content: center; flex-wrap: wrap; gap: 40px; pointer-events: auto; }
+        
+        .answer-btn { 
+            font-family: inherit; 
+            font-size: 4rem; 
+            font-weight: bold; 
+            width: 140px; 
+            height: 140px; 
+            border-radius: 50%; 
+            border: 8px solid #FFA500; 
+            background-color: #FFD700; 
+            color: #FF4500; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer; 
+            box-shadow: 0 10px 0 #D2691E, 0 15px 20px rgba(0,0,0,0.3); 
+            transition: all 0.1s;
+        }
+        .answer-btn:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 15px 0 #D2691E, 0 20px 25px rgba(0,0,0,0.3); background-color: #FFE4B5; }
+        .answer-btn:active { transform: translateY(5px) scale(0.95); box-shadow: 0 5px 0 #D2691E, 0 10px 10px rgba(0,0,0,0.3); }
+        
+        #feedback { 
+            position: absolute; 
+            top: 48%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            font-size: 5rem; 
+            font-weight: bold; 
+            opacity: 0; 
+            transition: opacity 0.3s; 
+            text-shadow: 4px 4px 0 #FFF, 6px 6px 15px rgba(0,0,0,0.3); 
+            pointer-events: none; 
+            text-align: center; 
+            width: 100%; 
+            z-index: 5;
+        }
+        .feedback-correct { color: #32CD32; }
+        .feedback-wrong { color: #FF4500; }
+        #hint { 
+            font-size: 2.5rem; 
+            color: #FF4500; 
+            display: block; 
+            margin-top: 20px; 
+            background: rgba(255,255,255,0.95); 
+            padding: 15px 30px; 
+            border-radius: 30px; 
+            border: 6px dashed #FF4500; 
+            width: fit-content; 
+            margin-left: auto; 
+            margin-right: auto;
+            text-shadow: none;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        #minimap { 
+            background: rgba(255,255,255,0.9); 
+            padding: 20px; 
+            border-radius: 30px; 
+            border: 6px solid #1E90FF; 
+            display: flex; 
+            flex-direction: column-reverse; 
+            gap: 10px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2); 
+            pointer-events: auto; 
+        }
+        .mini-step { width: 50px; height: 15px; background: #ddd; border-radius: 8px; transition: all 0.3s;}
+        .mini-step.active { background: #FF4500; transform: scale(1.3); box-shadow: 0 0 12px #FF4500; z-index: 2;}
+        .mini-step.completed { background: #32CD32; }
+        
+        #confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="ui-layer">
+        <!-- Start Screen -->
+        <div id="start-screen" class="screen">
+            <h1>🪜 Addition Ladder Challenge! 🪜</h1>
+            <p style="font-size: 2.5rem; color: #555; font-weight: bold; text-align: center; max-width: 80%;">
+                Help the snowman climb to the top by solving addition problems!
+            </p>
+            <button class="primary-btn" onclick="startGame()">Start Climbing!</button>
+        </div>
+
+        <!-- HUD / Game UI -->
+        <div id="hud">
+            <div class="top-bar">
+                <div id="minimap"></div>
+                <div id="stars-container"></div>
+            </div>
+            
+            <div id="problem-area">
+                <div id="problem-container">
+                    <button id="read-aloud" onclick="readProblem()" title="Read aloud">🔊</button>
+                    <div id="problem-text">1 + 1 = ?</div>
+                    <div id="visual-counters">🍎 + 🍎</div>
+                </div>
+            </div>
+            
+            <div id="feedback"></div>
+
+            <div id="answers-area">
+                <div id="answers-container">
+                    <!-- Buttons added dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="screen hidden">
+            <h1 style="font-size: 5rem;">🎉 You are an Addition Star! ⭐</h1>
+            <p style="font-size: 3rem; color: #32CD32; font-weight: bold;">You climbed the whole ladder!</p>
+            <button class="primary-btn" onclick="restartGame()">Play Again!</button>
+        </div>
+    </div>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+        // Global Variables
+        let scene, camera, renderer;
+        let steps = [];
+        let character;
+        let currentStep = 0; // 0 to 9
+        let stars = 0;
+
+        // Animation State
+        let targetCameraPos = new THREE.Vector3();
+        let targetLookAt = new THREE.Vector3();
+        let currentLookAt = new THREE.Vector3();
+        let isAnimatingCamera = false;
+
+        let targetCharPos = new THREE.Vector3();
+        let startCharPos = new THREE.Vector3();
+        let isAnimatingChar = false;
+        let charAnimProgress = 0;
+
+        // Problems Data (Sums <= 10)
+        const problems = [
+            { a: 1, b: 1 },
+            { a: 2, b: 1 },
+            { a: 2, b: 2 },
+            { a: 3, b: 2 },
+            { a: 4, b: 1 },
+            { a: 3, b: 3 },
+            { a: 4, b: 3 },
+            { a: 5, b: 3 },
+            { a: 4, b: 5 },
+            { a: 6, b: 4 }
+        ];
+
+        // Audio Context setup
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+                osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'wrong') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'win') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(1046.50, audioCtx.currentTime + 1);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.5);
+            }
+        }
+
+        // Initialize Three.js Scene
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Sky Blue
+            scene.fog = new THREE.FogExp2(0x87CEEB, 0.015);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('game-container').appendChild(renderer.domElement);
+
+            // Lighting
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            dirLight.position.set(10, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 0.5;
+            dirLight.shadow.camera.far = 50;
+            dirLight.shadow.camera.left = -15;
+            dirLight.shadow.camera.right = 15;
+            dirLight.shadow.camera.top = 15;
+            dirLight.shadow.camera.bottom = -15;
+            scene.add(dirLight);
+
+            // Create Ladder Steps
+            const stepGeo = new THREE.BoxGeometry(7, 0.8, 3.5);
+            
+            for (let i = 0; i < 10; i++) {
+                let mat = new THREE.MeshLambertMaterial({ color: 0xFFD700 }); 
+                let mesh = new THREE.Mesh(stepGeo, mat);
+                // Staggering steps backwards and upwards
+                mesh.position.set(0, i * 1.8, -i * 3.5);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+                steps.push(mesh);
+                
+                // Add Number Label to each step
+                const canvas = document.createElement('canvas');
+                canvas.width = 128; canvas.height = 128;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 80px "Comic Sans MS", Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 5;
+                ctx.shadowOffsetX = 3;
+                ctx.shadowOffsetY = 3;
+                ctx.fillText((i+1).toString(), 64, 64);
+                
+                const tex = new THREE.CanvasTexture(canvas);
+                const spriteMat = new THREE.SpriteMaterial({ map: tex });
+                const sprite = new THREE.Sprite(spriteMat);
+                sprite.position.set(-4.5, 1, 0); 
+                sprite.scale.set(2.5, 2.5, 1);
+                mesh.add(sprite);
+            }
+            
+            // Add Ground
+            const groundGeo = new THREE.PlaneGeometry(200, 200);
+            const groundMat = new THREE.MeshLambertMaterial({ color: 0x32CD32 }); // Green grass
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.4;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            createCharacter();
+
+            window.addEventListener('resize', onWindowResize);
+            
+            // Set initial positions
+            updateCamera(0, true);
+            updateCharacter(0, true);
+            highlightStep(0);
+            
+            animate();
+        }
+
+        // Create a cute snowman character
+        function createCharacter() {
+            character = new THREE.Group();
+            
+            const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+            
+            // Body
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 32, 32), bodyMat);
+            body.position.y = 0.7;
+            body.castShadow = true;
+            
+            // Head
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), bodyMat);
+            head.position.y = 1.6;
+            head.castShadow = true;
+            
+            // Eyes
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), eyeMat);
+            eyeL.position.set(-0.2, 1.7, 0.42);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), eyeMat);
+            eyeR.position.set(0.2, 1.7, 0.42);
+
+            // Nose (Carrot)
+            const noseMat = new THREE.MeshLambertMaterial({ color: 0xFFA500 });
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 16), noseMat);
+            nose.rotation.x = Math.PI / 2;
+            nose.position.set(0, 1.55, 0.55);
+
+            // Hat
+            const hatMat = new THREE.MeshLambertMaterial({ color: 0xFF0000 });
+            const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 32), hatMat);
+            hatBase.position.y = 2.05;
+            hatBase.castShadow = true;
+            const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.4, 32), hatMat);
+            hatTop.position.y = 2.25;
+            hatTop.castShadow = true;
+            
+            character.add(body);
+            character.add(head);
+            character.add(eyeL);
+            character.add(eyeR);
+            character.add(nose);
+            character.add(hatBase);
+            character.add(hatTop);
+            
+            scene.add(character);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Move camera to look at specific step
+        function updateCamera(stepIndex, instant = false) {
+            const targetZ = steps[stepIndex].position.z + 11;
+            const targetY = steps[stepIndex].position.y + 6;
+            const targetX = 0;
+            
+            const lookAtPos = steps[stepIndex].position.clone().add(new THREE.Vector3(0, 1, 0));
+            
+            if (instant) {
+                camera.position.set(targetX, targetY, targetZ);
+                currentLookAt.copy(lookAtPos);
+                camera.lookAt(currentLookAt);
+            } else {
+                targetCameraPos.set(targetX, targetY, targetZ);
+                targetLookAt.copy(lookAtPos);
+                isAnimatingCamera = true;
+            }
+        }
+
+        // Move character to specific step
+        function updateCharacter(stepIndex, instant = false) {
+            const targetPos = steps[stepIndex].position.clone();
+            targetPos.y += 0.4; // Stand on top of step
+            
+            if (instant) {
+                character.position.copy(targetPos);
+            } else {
+                targetCharPos.copy(targetPos);
+                startCharPos.copy(character.position);
+                isAnimatingChar = true;
+                charAnimProgress = 0;
+            }
+        }
+
+        // Highlight current step visually
+        function highlightStep(index) {
+            steps.forEach((step, i) => {
+                if (i < index) {
+                    step.material.color.setHex(0x32CD32); // completed = green
+                } else if (i === index) {
+                    step.material.color.setHex(0xFF4500); // current = orange-red
+                } else {
+                    step.material.color.setHex(0xFFD700); // future = gold
+                }
+            });
+        }
+
+        // Main Animation Loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Smooth Camera Interpolation
+            if (isAnimatingCamera) {
+                camera.position.lerp(targetCameraPos, 0.05);
+                currentLookAt.lerp(targetLookAt, 0.05);
+                camera.lookAt(currentLookAt);
+                
+                if (camera.position.distanceTo(targetCameraPos) < 0.1) {
+                    isAnimatingCamera = false;
+                }
+            }
+            
+            // Character jumping animation
+            if (isAnimatingChar) {
+                charAnimProgress += 0.04;
+                if (charAnimProgress >= 1) {
+                    charAnimProgress = 1;
+                    isAnimatingChar = false;
+                }
+                
+                character.position.lerpVectors(startCharPos, targetCharPos, charAnimProgress);
+                // Add jump arc
+                character.position.y += Math.sin(charAnimProgress * Math.PI) * 2.0;
+            }
+            
+            // Idle breathing animation
+            if (!isAnimatingChar && character) {
+                character.scale.y = 1 + Math.sin(Date.now() * 0.005) * 0.03;
+                character.scale.x = 1 - Math.sin(Date.now() * 0.005) * 0.01;
+                character.scale.z = 1 - Math.sin(Date.now() * 0.005) * 0.01;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // --- Game Logic ---
+
+        function startGame() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('hud').style.display = 'block';
+            
+            currentStep = 0;
+            stars = 0;
+            
+            updateStars();
+            updateMiniMap();
+            loadProblem();
+            
+            highlightStep(currentStep);
+            updateCamera(currentStep, true);
+            updateCharacter(currentStep, true);
+            
+            playSound('correct');
+        }
+
+        function updateStars() {
+            let starText = "⭐".repeat(stars);
+            document.getElementById('stars-container').innerText = starText;
+        }
+
+        function updateMiniMap() {
+            const mm = document.getElementById('minimap');
+            mm.innerHTML = '';
+            for(let i=9; i>=0; i--) {
+                const d = document.createElement('div');
+                d.className = 'mini-step';
+                if (i < currentStep) d.classList.add('completed');
+                if (i === currentStep) d.classList.add('active');
+                mm.appendChild(d);
+            }
+        }
+
+        function loadProblem() {
+            if (currentStep >= problems.length) {
+                endGame();
+                return;
+            }
+            
+            const p = problems[currentStep];
+            document.getElementById('problem-text').innerText = `${p.a} + ${p.b} = ?`;
+            
+            let applesA = "🍎".repeat(p.a);
+            let applesB = "🍎".repeat(p.b);
+            document.getElementById('visual-counters').innerText = `${applesA} + ${applesB}`;
+            
+            // Generate multiple choice options
+            const correct = p.a + p.b;
+            let options = [correct];
+            while(options.length < 3) {
+                let wrong = correct + Math.floor(Math.random() * 5) - 2;
+                if (wrong > 0 && wrong !== correct && !options.includes(wrong) && wrong <= 10) {
+                    options.push(wrong);
+                }
+            }
+            // Shuffle options
+            options.sort(() => Math.random() - 0.5);
+            
+            const ansContainer = document.getElementById('answers-container');
+            ansContainer.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, correct, btn);
+                ansContainer.appendChild(btn);
+            });
+            
+            document.getElementById('feedback').style.opacity = 0;
+            
+            // Small pop animation for the problem container
+            const pContainer = document.getElementById('problem-container');
+            pContainer.style.transform = 'scale(0.8)';
+            setTimeout(() => { pContainer.style.transform = 'scale(1)'; }, 50);
+        }
+
+        function checkAnswer(selected, correct, btnElement) {
+            const feedback = document.getElementById('feedback');
+            
+            if (selected === correct) {
+                playSound('correct');
+                feedback.innerHTML = "Great job! 🎉";
+                feedback.className = "feedback-correct";
+                feedback.style.opacity = 1;
+                
+                // Styling correct button
+                btnElement.style.backgroundColor = '#32CD32';
+                btnElement.style.borderColor = '#228B22';
+                btnElement.style.color = '#fff';
+                btnElement.style.transform = 'scale(1.1)';
+                
+                // Disable all buttons
+                document.querySelectorAll('.answer-btn').forEach(b => b.style.pointerEvents = 'none');
+                
+                stars++;
+                updateStars();
+                currentStep++;
+                updateMiniMap();
+                
+                if (currentStep < 10) {
+                    highlightStep(currentStep);
+                    updateCamera(currentStep);
+                    updateCharacter(currentStep);
+                    
+                    setTimeout(() => {
+                        loadProblem();
+                    }, 2000);
+                } else {
+                    updateCharacter(currentStep - 1); // Character jumps in place on top step
+                    setTimeout(() => {
+                        endGame();
+                    }, 2000);
+                }
+                
+            } else {
+                playSound('wrong');
+                feedback.innerHTML = "Oops! Try again.<br><span id='hint'>Hint: Count all the 🍎 together!</span>";
+                feedback.className = "feedback-wrong";
+                feedback.style.opacity = 1;
+                
+                // Dim the wrong button
+                btnElement.style.backgroundColor = '#ccc';
+                btnElement.style.borderColor = '#999';
+                btnElement.style.color = '#666';
+                btnElement.style.transform = 'scale(0.9)';
+                btnElement.style.boxShadow = 'none';
+                btnElement.style.pointerEvents = 'none';
+
+                setTimeout(() => {
+                    feedback.style.opacity = 0;
+                }, 3500);
+            }
+        }
+
+        function readProblem() {
+            if (currentStep < problems.length) {
+                const p = problems[currentStep];
+                const text = `${p.a} plus ${p.b}`;
+                window.speechSynthesis.cancel(); // Stop current speaking
+                const msg = new SpeechSynthesisUtterance(text);
+                msg.rate = 0.8; // Speak slightly slower for kids
+                msg.pitch = 1.2;
+                window.speechSynthesis.speak(msg);
+            }
+        }
+
+        function endGame() {
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('end-screen').classList.remove('hidden');
+            playSound('win');
+            startConfetti();
+        }
+
+        function restartGame() {
+            document.getElementById('end-screen').classList.add('hidden');
+            stopConfetti();
+            startGame();
+        }
+
+        // --- Confetti Effect ---
+        let confettiCtx;
+        let confettiParticles = [];
+        let confettiAnimationId;
+
+        function startConfetti() {
+            const cvs = document.getElementById('confetti-canvas');
+            cvs.style.display = 'block';
+            cvs.width = window.innerWidth;
+            cvs.height = window.innerHeight;
+            confettiCtx = cvs.getContext('2d');
+            
+            for(let i=0; i<150; i++) {
+                confettiParticles.push({
+                    x: Math.random() * cvs.width,
+                    y: Math.random() * cvs.height - cvs.height,
+                    r: Math.random() * 8 + 4,
+                    dx: Math.random() * 6 - 3,
+                    dy: Math.random() * 5 + 3,
+                    color: `hsl(${Math.random()*360}, 100%, 50%)`,
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngle: 0,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            const cvs = document.getElementById('confetti-canvas');
+            confettiCtx.clearRect(0, 0, cvs.width, cvs.height);
+            
+            confettiParticles.forEach(p => {
+                p.tiltAngle += p.tiltAngleInc;
+                p.x += Math.sin(p.tiltAngle) * 2 + p.dx;
+                p.y += p.dy;
+                
+                if (p.y > cvs.height) {
+                    p.y = -20;
+                    p.x = Math.random() * cvs.width;
+                }
+                
+                confettiCtx.beginPath();
+                confettiCtx.lineWidth = p.r;
+                confettiCtx.strokeStyle = p.color;
+                confettiCtx.moveTo(p.x + p.tilt + p.r, p.y);
+                confettiCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                confettiCtx.stroke();
+            });
+            
+            confettiAnimationId = requestAnimationFrame(animateConfetti);
+        }
+
+        function stopConfetti() {
+            document.getElementById('confetti-canvas').style.display = 'none';
+            cancelAnimationFrame(confettiAnimationId);
+            confettiParticles = [];
+        }
+
+        // Start initialization on window load
+        window.onload = init3D;
+    </script>
+</body>
+</html>
